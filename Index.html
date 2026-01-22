@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Free Quiz | 100 प्रश्न (हिंदी)</title>
+<style>
+  :root{
+    --bg1:#0f2027; --bg2:#203a43; --bg3:#2c5364;
+    --accent:#22c55e; --muted:#94a3b8; --option:#334155; --optionHover:#475569; --danger:#ef4444;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;font-family:Inter, Arial, sans-serif;
+    background:linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3));
+    color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px;
+  }
+  .container{max-width:920px;width:100%;}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.06));border-radius:12px;padding:20px;box-shadow:0 12px 30px rgba(0,0,0,0.6);border:1px solid rgba(255,255,255,0.04)}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .pill{background:rgba(255,255,255,0.03);padding:6px 10px;border-radius:8px;color:var(--muted);font-size:13px}
+  h3{margin:8px 0 12px 0;font-size:20px}
+  #options{display:flex;flex-direction:column;gap:10px}
+  .option{background:var(--option);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);cursor:pointer;transition:transform .08s,background .12s;display:flex;align-items:center;gap:10px;font-size:15px}
+  .option:hover{background:var(--optionHover);transform:translateY(-2px)}
+  .option.correct{background:var(--accent);color:#000}
+  .option.wrong{background:var(--danger);color:#fff}
+  .controls{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+  button#nextBtn{width:100%;padding:14px;font-size:16px;border:none;border-radius:10px;background:var(--accent);color:#000;cursor:pointer}
+  button[disabled]{opacity:.65;cursor:not-allowed}
+  .hide{display:none}
+  .center{text-align:center}
+  .small{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+  <div class="container">
+    <div class="card" id="game" aria-live="polite">
+      <div class="top">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <div class="pill" id="score">Score: 0</div>
+          <div class="pill" id="level">Level: 1</div>
+          <div class="pill" id="timer">⏱️ 15</div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <div class="pill" id="progress">Q 1 / 100</div>
+          <label class="small" style="display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" id="sponsorToggle" checked /> <span class="small">Sponsor links</span>
+          </label>
+        </div>
+      </div>
+
+      <h3 id="question">प्रश्न लोड हो रहा है...</h3>
+      <div id="options" role="list"></div>
+
+      <div class="controls">
+        <button id="nextBtn" disabled aria-disabled="true">Next Question</button>
+      </div>
+    </div>
+
+    <div class="card hide" id="end">
+      <h2 class="center">🎉 Quiz Finished</h2>
+      <p id="finalScore" class="center"></p>
+      <p id="bestScore" class="center"></p>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:12px;">
+        <button id="restartBtn">Play Again</button>
+        <button id="openSponsorEnd">Open Sponsor</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  // CONFIG
+  const monetagLink = 'https://otieu.com/4/10501924';
+  const QUESTIONS_PER_LEVEL = 5;
+
+  // 100 प्रश्न (हर ऑब्जेक्ट: q, o (options array), a (index of correct option))
+  const quiz = [
+    {q:"भारत की राजधानी क्या है?", o:["मुंबई","दिल्ली","चेन्नई"], a:1},
+    {q:"ताजमहल किस शहर में स्थित है?", o:["आगरा","जयपुर","लखनऊ"], a:0},
+    {q:"2 + 2 = ?", o:["3","4","5"], a:1},
+    {q:"भारत का राष्ट्रीय पशु कौन सा है?", o:["हाथी","शेर","बाघ"], a:2},
+    {q:"सूर्य किस दिशा से उगता है?", o:["पूर्व","पश्चिम","उत्तर"], a:0},
+    {q:"पृथ्वी का प्राकृतिक उपग्रह क्या है?", o:["चंद्रमा","सूर्य","मंगल"], a:0},
+    {q:"भारत का राष्ट्रीय फूल कौन सा है?", o:["कमल","गुलाब","सूरजमुखी"], a:0},
+    {q:"भारत का राष्ट्रीय पक्षी कौन सा है?", o:["मोर","कबूतर","कौआ"], a:0},
+    {q:"10 × 5 = ?", o:["50","100","15"], a:0},
+    {q:"भारत का राष्ट्रीय खेल कौन सा माना जाता है?", o:["हॉकी","क्रिकेट","कबड्डी"], a:0},
+    {q:"विश्व की सबसे लंबी नदी कौन सी मानी जाती है?", o:["गंगा","नील","अमेज़न"], a:1},
+    {q:"मानव शरीर का सबसे बड़ा अंग कौन सा है?", o:["फेफड़ा","हृदय","त्वचा"], a:2},
+    {q:"भारत को स्वतंत्रता कब मिली थी?", o:["15 अगस्त 1947","26 जनवरी 1950","1 जून 1948"], a:0},
+    {q:"भा��तीय संविधान कब लागू हुआ था?", o:["26 जनवरी 1950","15 अगस्त 1947","26 नवंबर 1949"], a:0},
+    {q:"ऑक्सीजन का रासायनिक प्रतीक क्या है?", o:["Ox","O","Og"], a:1},
+    {q:"π (पाई) का लगभग मान क्या है?", o:["3.14","2.72","1.62"], a:0},
+    {q:"इलेक्ट्रॉन का आविष्कार किसने किया — यह आंशिकतः किसका नाम है?", o:["थॉमसन","रदरफोर्ड","डाल्टन"], a:0},
+    {q:"किस ग्रह को 'लाल ग्रह' कहा जाता है?", o:["शुक्र","मंगल","बृहस्पति"], a:1},
+    {q:"मानव रक्त का रंग किस कारण लाल दिखाई देता है?", o:["हैमोग्लोबिन","प्लाज्मा","ल्यूकोसाइट"], a:0},
+    {q:"HTTP किसका संक्षेप है?", o:["HyperText Transfer Protocol","HighText Transfer Protocol","Hyperlink Transfer Protocol"], a:0},
+    {q:"RBI का पूरा नाम क्या है?", o:["Reserve Bank of India","Regional Bank of India","Rural Bank of India"], a:0},
+    {q:"विश्व का सबसे बड़ा महासागर कौन सा है?", o:["अटलांटिक महासागर","प्रशांत महासागर","हिन्द महासागर"], a:1},
+    {q:"सौरमंडल में सबसे बड़ा ग्रह कौन सा है?", o:["शनि","बृहस्पति","पृथ्वी"], a:1},
+    {q:"कम्प्यूटर की मुख्य इकाई जिसे 'मस्तिष्क' कहा जाता है क्या है?", o:["RAM","CPU","ROM"], a:1},
+    {q:"भारत का सबसे बड़ा राज���य (क्षेत्र के हिसाब से) कौन सा है?", o:["मध्य प्रदेश","महाराष्ट्र","राजस्थान"], a:2},
+    {q:"भारत का सबसे बड़ा राज्य (आबादी के हिसाब से) कौन सा है?", o:["महाराष्ट्र","बिहार","उत्तर प्रदेश"], a:2},
+    {q:"गोल्ड का रासायनिक प्रतीक क्या है?", o:["Ag","Au","Gd"], a:1},
+    {q:"मानव शरीर में कितनी हड्डियाँ सामान्यतः होती हैं?", o:["206","306","106"], a:0},
+    {q:"विक्रम साराभाई किस क्षेत्र से जुड़े थे?", o:["खेल","अंतरिक्ष विज्ञान","संगीत"], a:1},
+    {q:"इंटरनेट कब से लोकप्रिय हुआ (दशक)?", o:["1960s","1970s","1990s"], a:2},
+    {q:"गणित में 'अल्गोरिथ्म' शब्द का उपयोग किस लिए होता है?", o:["सूत्र (formula)","समस्या समाधान की विधि","संगीत"], a:1},
+    {q:"मानव शरीर में रक्त का सबसे ज़्यादा घटक कौन सा है?", o:["प्लाज्मा","लाल रक्त कोशिकाएँ","ल्यूकोसाइट"], a:0},
+    {q:"10 का वर्गमूल क्या है?", o:["2","3.16","10"], a:1},
+    {q:"'नागरिक अहिंसा' आंदोलन किस नेता से जुड़ा था?", o:["महात्मा गांधी","सुभाष चंद्र बोस","नेहरू"], a:0},
+    {q:"विश्व स्वास्थ्य संगठन (WHO) का मुख्यालय किस शहर में है?", o:["न्यूयॉर्क","जिनेवा","लंदन"], a:1},
+    {q:"जल का रासायनिक सूत्र क्या है?", o:["H2O","CO2","O2"], a:0},
+    {q:"शुद्ध सोना 24 कैरेट होता है — इसका प्रतीक है?", o:["Au24","24K","Au"], a:1},
+    {q:"फ्रांस की राजधानी क्या है?", o:["लिस्बन","पेरिस","रोम"], a:1},
+    {q:"मानव शरीर में सबसे तेज़ उभरने वाली कोशिका कौन सी है?", o:["चर्म कोशिका","बाल कोशिका","रक्त कोशिका"], a:2},
+    {q:"गणित में 7 × 8 = ?", o:["54","56","48"], a:1},
+    {q:"किसे 'भारत रत्न' से सम्मानित किया गया है?", o:["लता मंगेशकर","सचिन तेंदुलकर","दोनों"], a:2},
+    {q:"हवा किस गैस का प्रमुख मिश्रण है?", o:["हाइड्रोजन","नाइट्रोजन","ऑक्सीजन"], a:1},
+    {q:"पीले और नीले रंग का मिश्रण कौन सा रंग बनाता है?", o:["हरा","नारंगी","बैंगनी"], a:0},
+    {q:"महात्मा गांधी का असली नाम क्या था?", o:["मोहनदास करमचंद गांधी","महेंद्र गांधी","मोहन गांधी"], a:0},
+    {q:"भारत का स्वतंत्रता सेनानी बाल गंगाधर तिलक किस प्रसिद्ध नारे के लिए जाने जाते हैं?", o:["स्वराज मेरा जन्मसिद्ध अधिकार है","वंदे मातरम","जय हिन्द"], a:0},
+    {q:"विश्व युद्ध-II कब समाप्त हुआ?", o:["1945","1939","1918"], a:0},
+    {q:"किस ग्रह के पास रिंग्स हैं जो स्पष्ट दिखते हैं?", o:["शनि","पृथ्वी","मंगल"], a:0},
+    {q:"वर्तमान में UN का मुख्य उद्देश्य क्या है?", o:["विश्व शांति और सुरक्षा","आर्थिक प्रतियोगिता","खेल आयोजन"], a:0},
+    {q:"किस पदार्थ को 'साल्ट' का मुख्य घटक माना जाता है?", o:["NaCl","H2O","CO2"], a:0},
+    {q:"निम्न में से कौन सा तापमान मापने की इकाई है?", o:["मीटर","कैलोरी","डिग्री सेल्सियस"], a:2},
+    {q:"इलेक्ट्रिक सर्किट में करंट की इकाई क्या है?", o:["ओम","वोल्ट","एम्पियर"], a:2},
+    {q:"भारत में 'गणतंत्र दिवस' कब मनाया जाता है?", o:["15 अगस्त","26 जनवरी","2 अक्टूबर"], a:1},
+    {q:"'हिमालय' पर्वत शृंखला किस महाद्वीप में है?", o:["एशिया","यूरोप","अफ़्रीका"], a:0},
+    {q:"रसायन शास्त्र में 'Na' का प्रतीक किसका है?", o:["नाइत्रोजन","सोडियम","नियोन"], a:1},
+    {q:"कंप्यूटर की स्मृति RAM का पूरा नाम क्या है?", o:["Random Access Memory","Read Access Memory","Run Access Memory"], a:0},
+    {q:"गणित में 'फैक्टोरियल' का संकेत क्या है (उदा. 5!)?", o:["कपड़ा","गुणा के लिए संकेत","जोड़ के लिए संकेत"], a:1},
+    {q:"विश्व का सबसे ऊँचा पर्वत कौन सा है?", o:["माउंट एवरेस्ट","कंचनजंगा","मकालू"], a:0},
+    {q:"किस रंग का संकेत अक्सर चेतावनी के लिए उपयोग होता है?", o:["हरा","लाल","नीला"], a:1},
+    {q:"संगीत में 'राग' किससे संबंधित होता है?", o:["भाव और स्वर की प्रणाली","खेल","चित्रकला"], a:0},
+    {q:"कौन सा तत्व मानव शरीर में हड्डियों के लिए आवश्यक है?", o:["कार्बन","कैल्शियम","हीट"], a:1},
+    {q:"विद्युत् ऊर्जा को प्रकाश ऊर्जा में बदलने वाला उपकरण क्या है?", o:["मोटर","बल्ब","रेडियो"], a:1},
+    {q:"भारत का राष्ट्रीय फल कौन सा है?", o:["केला","आम","संतरा"], a:1},
+    {q:"'ब्रिटेन' में महारानी का राज्य कहां था — यह किस तरह का शासन है?", o:["लोगतंत्र (Democracy)","राजा/रानी का तंत्र (Monarchy)","डिक्टेटरशिप"], a:1},
+    {q:"किसे 'पंचांग' में 'तिथि' कहा जाता है?", o:["दिन का विशेष भाग","चंद्र तारिख","सूर्य का दिन"], a:1},
+    {q:"मानव श्रवण (sun?)— suara जल्दी wrong. => किस अंग के माध्यम से हम सुनते हैं?", o:["नाक","कान","आंख"], a:1},
+    {q:"गणित में 12 ÷ 4 = ?", o:["2","3","4"], a:1},
+    {q:"दुनिया की सबसे लं��ी दीवार कौन सी है?", o:["चीन की महान दीवार","हाद्रियन की दीवार","बर्लिन की दीवार"], a:0},
+    {q:"कम्प्यूटर की स्क्रीन को क्या कहा जाता है?", o:["कीबोर्ड","मॉनिटर","प्रिंटर"], a:1},
+    {q:"भारत का सबसे बड़ा शहर (आबादी के हिसाब से) कौन सा माना जाता है?", o:["दिल्ली","मुम्बई","कोलकाता"], a:1},
+    {q:"'एनर्जी' को आमतौर पर किस यूनिट में मापा जाता है?", o:["वोल्ट","जूल","वॉट"], a:1},
+    {q:"सूक्ष्मजीव विज्ञान को अंग्रेजी में क्या कहते हैं?", o:["Microbiology","Botany","Zoology"], a:0},
+    {q:"'हाइड्रोजन' गैस का रासायनिक प्रतीक क्या है?", o:["H","He","Hy"], a:0},
+    {q:"शून्य का आविष्कार किस सभ्यता से जुड़ा कहा जाता है?", o:["भारतीय गणितज्ञों से","ग्रीक","रोमन"], a:0},
+    {q:"कंप्यूटर नेटवर्क पर डाटा शेयर करने के लिए किसका उपयोग होता है?", o:["डाटा शेयरिंग","मनोरंजन","खाना पकाना"], a:0},
+    {q:"'ब्लड प्रेशर' मापने वाली मशीन क्या कहलाती है?", o:["थर्मामीटर","स्फिग्मोमैनोमीटर","हमेगर"], a:1},
+    {q:"किसने 'नमक सत्याग्रह' का नेतृत्व किया था?", o:["महात्मा गांधी","सुभाष चंद्र बोस","रानी लक्ष्मीबाई"], a:0},
+    {q:"इलेक्ट्रोमैग्नेटिक स्पेक्ट्रम में दृश्य प्रकाश किस रंग का सबसे छोटा तरंगदैर्ध्य रखता है?", o:["लाल","नीला/बैंगनी","हरा"], a:1},
+    {q:"कितने सेकंड में एक मिनट होता है?", o:["30","60","100"], a:1},
+    {q:"3 का वर्ग कितना होता है?", o:["6","9","12"], a:1},
+    {q:"पेड़ प्रकाश संश्लेषण (photosynthesis) के लिये किसकी आवश्यकता रखते हैं?", o:["प्रकाश, जल और CO2","केवल जल","केवल मिट्टी"], a:0},
+    {q:"डिजिटल घड़ी में AM किसका संकेत है?", o:["पूर्वाह्न","अपराह्न","Среда"], a:0},
+    {q:"वृक्षों के जीवन में क्लोरोफिल का कार्य क्या है?", o:["पोषक बनाना","सांस लेना","पानी जलाना"], a:0},
+    {q:"निम्नलिखित में से किसने भारत की संविधान सभा का मार्गदर्शन किया था?", o:["डॉ. बी.आर. अम्बेडकर","महात्मा गाँधी","नेहरू"], a:0},
+    {q:"कम्यूटर प्रोग्रामिंग की बुनियादी इकाई क्या कहलाती है?", o:["कोड","फाइल","सेल"], a:0},
+    {q:"निम्न में से कौन-सा फल विटामिन C से भरपूर माना जाता है?", o:["संतरा","आलू","केला"], a:0},
+    {q:"किसे 'स्टार डिस्टेंस' मापने के लिए पारलैक्स विधि उपयोगी है?", o:["निकट तारे","दूर की आकाशगंगा","हमारे ग्रह"], a:0},
+    {q:"मानव शरीर का प्रमुख अंग जो पचाने का काम करता है वह कौन सा है?", o:["पेट","किडनी","हृदय"], a:0},
+    {q:"किस हिंदी कवि ने 'गोदान' जैसी रचनाएँ लिखीं?", o:["महादेवी वर्मा","प्रेमचंद","सूरदास"], a:1},
+    {q:"सूर्य का केंद्र क्या कहलाता है?", o:["कोरोना","कोर (Core)","मांटल"], a:1},
+    {q:"किसे 'न्यूटन' के नाम से जाना जाता है?", o:["अभियांत्रिकी इकाई","बल की इकाई","ऊर्जा की आवृत्ति"], a:1},
+    {q:"मानव शरीर के किस अंग में हड्डियाँ नहीं होती?", o:["हृदय","लिवर","लाल रक्त कोशिकाएँ"], a:2},
+    {q:"किसने कहा था - 'इन्क़लाब ज़िंदाबाद'?", o:["भगत सिंह","महात्मा गांधी","जवाहरलाल नेहरू"], a:0},
+    {q:"गणित में अभाज्य संख्या (prime) का उदाहरण कौन सा है?", o:["4","7","9"], a:1},
+    {q:"विश्व का सबसे बड़ा द्वीप कौन सा है?", o:["ग्रीनलैंड","माल्याकार","श्रीलंका"], a:0},
+    {q:"यदि x = 5 है तो 2x + 3 = ?", o:["12","13","10"], a:1},
+    {q:"किसे 'भौतिकी के पिता' कहा जाता है (पारंपरिक रूप से)?", o:["आइज़ैक न्युटन","एडविन हब्बल","गैलीलियो"], a:0},
+    {q:"किसे 'जनक' कहा जाता है? (सामान्य अर्थ)", o:["स्रष्टा/उत्पादक","बच्चा","आश्रित"], a:0},
+    {q:"‘विश्व पर्यावरण दिवस’ कब मनाया जाता है?", o:["5 जून","1 मई","15 अगस्त"], a:0},
+    {q:"किस यंत्र से भौतिक द्रव्यमान (mass) को मापा जाता है?", o:["स्प्रिंग बैलेंस","किलोमीटर","स्केल/तराज"], a:2},
+    {q:"हिंदुस्तान की राष्ट्रीय भाषा क्या है (सरकारी परिभाषा से अलग)?", o:["हिंदी","उर्दू","अंग्रेज़ी"], a:0},
+    {q:"भारत में लोक सभा का कार्यकाल आम तौर पर कितना होता है?", o:["4 वर्ष","5 वर्ष","6 वर्ष"], a:1},
+    {q:"मोनोग्राफ में 'ISBN' किसका उपयोग दर्शाता है?", o:["पुस्तक की पहचान संख्या","लेखक का नाम","प्रकाशक का कोड"], a:0},
+    {q:"किसे 'डिजिटल कंप्यूटर' का जन्मदाता माना जाता है (आम रूप से)?", o:["चार्ल्स बैबेज","एडवर्ड","थॉमसन"], a:0},
+    {q:"किसके नाम से जीव विज्ञान में वर्गीकरण (taxonomy) का सिद्धांत प्रचलित है?", o:["लिनीयस (Linnaeus)","डार्विन","न्यूटन"], a:0},
+    {q:"कैमरे का उपयोग किसके लिये होता है?", o:["रोशनी पकड़ने के लिए","गंध मापने के लिए","शक्ति वृद्धि के लिए"], a:0},
+    {q:"किसे 'माँ' कहा जाता है (सामान्य) — यह सामाजिक संज्ञा है?", o:["जन्मदाता महिला","बेटी","भाई"], a:0},
+    {q:"किसे 'सौर ऊर्जा' कहते हैं?", o:["सूर्य से मिलने वाली ऊर्जा","पेट्रोल से मिलने वाली ऊर्जा","हवा से मिलने वाली ऊर्जा"], a:0},
+    {q:"अन्त में: क्या आप इस क्विज़ को साझा करेंगे? (नोट केवल डेमो प्रश्न)", o:["हाँ","नहीं","शायद"], a:0}
+  ];
+
+  // State
+  let index = 0, score = 0, timeLeft = 15, timerHandle = null, answered = false;
+  let currentShuffled = [];
+
+  // Elements
+  const scoreEl = document.getElementById('score');
+  const levelEl = document.getElementById('level');
+  const timerEl = document.getElementById('timer');
+  const qEl = document.getElementById('question');
+  const optionsEl = document.getElementById('options');
+  const nextBtn = document.getElementById('nextBtn');
+  const progressEl = document.getElementById('progress');
+  const sponsorToggle = document.getElementById('sponsorToggle');
+  const endCard = document.getElementById('end');
+  const gameCard = document.getElementById('game');
+  const finalScoreEl = document.getElementById('finalScore');
+  const bestScoreEl = document.getElementById('bestScore');
+  const restartBtn = document.getElementById('restartBtn');
+  const openSponsorEnd = document.getElementById('openSponsorEnd');
+
+  // Helpers
+  function shuffle(arr){ const a = arr.slice(); for(let i=a.length-1;i>0;i--){ const r=Math.floor(Math.random()*(i+1)); [a[i],a[r]]=[a[r],a[i]];} return a; }
+  function getLevel(i){ return Math.floor(i/QUESTIONS_PER_LEVEL) + 1; }
+
+  function loadQuestion(){
+    stopTimer();
+    answered = false;
+    nextBtn.disabled = true;
+    nextBtn.setAttribute('aria-disabled','true');
+
+    if(index >= quiz.length){ endGame(); return; }
+    const it = quiz[index];
+    qEl.innerText = it.q;
+    // prepare shuffled options
+    const opts = it.o.map((t,idx)=>({text:t,isAnswer: idx === it.a}));
+    currentShuffled = shuffle(opts);
+    optionsEl.innerHTML = '';
+    currentShuffled.forEach((opt, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'option';
+      btn.innerHTML = `<span class="label">${opt.text}</span>`;
+      btn.dataset.isAnswer = opt.isAnswer ? '1' : '0';
+      btn.addEventListener('click', ()=> selectOption(btn));
+      btn.addEventListener('keydown', (e)=> { if(e.key==='Enter' || e.key===' ') { e.preventDefault(); btn.click(); }});
+      optionsEl.appendChild(btn);
+    });
+
+    scoreEl.innerText = 'Score: ' + score;
+    levelEl.innerText = 'Level: ' + getLevel(index);
+    progressEl.innerText = `Q ${index+1} / ${quiz.length}`;
+    startTimer();
+  }
+
+  function selectOption(btn){
+    if(answered) return;
+    answered = true;
+    stopTimer();
+    const correct = btn.dataset.isAnswer === '1';
+    if(correct){ btn.classList.add('correct'); score += 10; }
+    else{ btn.classList.add('wrong'); revealCorrect(); }
+    // disable all
+    Array.from(optionsEl.children).forEach(b=>{ b.disabled = true; b.setAttribute('aria-disabled','true'); });
+    scoreEl.innerText = 'Score: ' + score;
+    nextBtn.disabled = false;
+    nextBtn.setAttribute('aria-disabled','false');
+  }
+
+  function revealCorrect(){
+    Array.from(optionsEl.children).forEach(b=>{ if(b.dataset.isAnswer === '1') b.classList.add('correct'); });
+  }
+
+  function startTimer(){
+    stopTimer();
+    timeLeft = 15;
+    timerEl.innerText = '⏱️ ' + timeLeft;
+    timerHandle = setInterval(()=> {
+      timeLeft--;
+      timerEl.innerText = '⏱️ ' + timeLeft;
+      if(timeLeft <= 0){
+        stopTimer();
+        if(!answered){
+          answered = true;
+          revealCorrect();
+          Array.from(optionsEl.children).forEach(b=>{ b.disabled = true; b.setAttribute('aria-disabled','true'); });
+          nextBtn.disabled = false;
+          nextBtn.setAttribute('aria-disabled','false');
+        }
+      }
+    }, 1000);
+  }
+
+  function stopTimer(){ if(timerHandle){ clearInterval(timerHandle); timerHandle = null; } }
+
+  function nextQuestion(){
+    // Monetag open per-question if enabled
+    if(sponsorToggle.checked){
+      try { window.open(monetagLink, '_blank'); } catch(e) { /* ignore */ }
+    }
+    index++;
+    if(index < quiz.length) loadQuestion(); else endGame();
+  }
+
+  function endGame(){
+    stopTimer();
+    gameCard.classList.add('hide');
+    endCard.classList.remove('hide');
+    finalScoreEl.innerText = 'Your Score: ' + score;
+    let best = parseInt(localStorage.getItem('bestScore') || '0', 10) || 0;
+    if(score > best){ localStorage.setItem('bestScore', String(score)); best = score; }
+    bestScoreEl.innerText = 'Best Score: ' + best;
+  }
+
+  function restart(){
+    index = 0; score = 0; answered = false;
+    gameCard.classList.remove('hide');
+    endCard.classList.add('hide');
+    loadQuestion();
+  }
+
+  // Wire events
+  nextBtn.addEventListener('click', nextQuestion);
+  restartBtn.addEventListener('click', restart);
+  openSponsorEnd.addEventListener('click', ()=> { window.open(monetagLink, '_blank'); });
+
+  // Start quiz
+  loadQuestion();
+
+  // debug hook (optional)
+  window.__quizState = ()=> ({ index, score, answered });
+})();
+</script>
+</body>
+</html>
